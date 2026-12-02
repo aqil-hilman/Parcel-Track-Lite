@@ -1,0 +1,706 @@
+{
+    "executed": "30 Nov 2026 22:43 +08",
+    "site": "http://127.0.0.1:8080",
+    "php": "8.3.6",
+    "owners": {
+        "M1": "Muhammad Azfar Muiz Bin Ahmad Mahdzir",
+        "M2": "Muhammad Haziq Bin Mohamad Fairuz (303559)",
+        "M3": "Muhammad Aqil Hilman Bin Fahmy Hazim (307917)",
+        "Shared": "All members"
+    },
+    "results": [
+        {
+            "module": "Shared",
+            "id": "TC-SH-01",
+            "test": "Browser security headers",
+            "input": "GET / (landing page) and inspect response headers",
+            "expected": "Content-Security-Policy, X-Frame-Options: DENY and X-Content-Type-Options: nosniff present",
+            "actual": "HTTP 200; CSP present; X-Frame-Options DENY; nosniff nosniff",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-02",
+            "test": "Missing CSRF token",
+            "input": "POST login form with correct Admin email and password but no csrf field",
+            "expected": "HTTP 403 \"Your form expired\"; not signed in",
+            "actual": "HTTP 403 page \"Your form expired. Reload the page and try again.\"; signed in: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-01",
+            "test": "SQL injection in login email",
+            "input": "email: ' OR '1'='1' -- ; password: anything",
+            "expected": "Login rejected with generic message; no session",
+            "actual": "HTTP 303 → login; message: \"The email or password is incorrect, or the account is unavailable.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-02",
+            "test": "SQL injection in password",
+            "input": "email: a real Seller account; password: ' OR '1'='1",
+            "expected": "Login rejected; password is only compared with password_verify()",
+            "actual": "HTTP 303 → login; message: \"The email or password is incorrect, or the account is unavailable.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-03",
+            "test": "Same message for unknown email and wrong password",
+            "input": "Sign in with (a) an email that does not exist, (b) a real email with a wrong password",
+            "expected": "Both show the same generic message (no account enumeration)",
+            "actual": "Unknown email: \"The email or password is incorrect, or the account is unavailable.\" | Wrong password: \"The email or password is incorrect, or the account is unavailable.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-04",
+            "test": "Valid login for Admin, Seller and Rider",
+            "input": "Correct email and password for one account of each role",
+            "expected": "Signed in; Admin lands on dashboard, Seller and Rider on parcels",
+            "actual": "Admin → dashboard, Seller → parcels, Rider → parcels",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-05",
+            "test": "Session ID regenerated on login",
+            "input": "Compare the session cookie before and after a successful login",
+            "expected": "A new session ID is issued at login (session fixation prevented)",
+            "actual": "Before: uiumv9…, after: 1qc5rv… (different)",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-06",
+            "test": "Session cookie flags",
+            "input": "Inspect the Set-Cookie header after login",
+            "expected": "HttpOnly and SameSite=Lax set (Secure is added automatically on HTTPS)",
+            "actual": "parceltrack_session=…; path=/; HttpOnly; SameSite=Lax",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-07",
+            "test": "Password stored as bcrypt hash",
+            "input": "Read the users.password_hash column for a test account (database, privately)",
+            "expected": "bcrypt hash ($2y$, cost 12); plaintext password not stored",
+            "actual": "Stored value starts \"$2y$12$…\", length 60; equals plaintext: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-08",
+            "test": "Seller opens Admin pages by URL",
+            "input": "Signed in as Seller, open ?route=users, ?route=logs and ?route=system directly",
+            "expected": "HTTP 403 for each (role checked on the server, not just hidden in the menu)",
+            "actual": "users: 403, logs: 403, system: 403",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-09",
+            "test": "Rider opens user management",
+            "input": "Signed in as Rider, open ?route=users",
+            "expected": "HTTP 403",
+            "actual": "HTTP 403 page \"You do not have access to this action.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-10",
+            "test": "Short password at registration",
+            "input": "Seller registration with password \"short\" (5 characters)",
+            "expected": "Rejected by the server (P2: at least 10 characters); no account created",
+            "actual": "HTTP 303 → register; message: \"Use a password with at least 10 characters and no more than 72 bytes.\"; accounts created: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-11",
+            "test": "Common password at registration",
+            "input": "Seller registration with password \"Password@123\"",
+            "expected": "Rejected as too common (P2); no account created",
+            "actual": "HTTP 303 → register; message: \"That password is too common. Choose a password unique to ParcelTrack Lite.\"; accounts created: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-12",
+            "test": "Password containing own email",
+            "input": "Seller registration where the password contains the email name, e.g. \"Registered-test…!\"",
+            "expected": "Rejected (P2: unique, not built from personal details); no account created",
+            "actual": "HTTP 303 → register; message: \"Do not use your name or email address in your password.\"; accounts created: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-13",
+            "test": "Role tampering at registration",
+            "input": "Seller registration with extra fields role=admin and type=1 added (browser dev tools)",
+            "expected": "Account created as Seller only; extra fields ignored",
+            "actual": "HTTP 303 → login; message: \"Your Seller account is ready. Sign in to register your first parcel.\"; stored role: seller",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-14",
+            "test": "Script in name field",
+            "input": "Full name: <script>alert(1)</script>; Admin then opens People",
+            "expected": "Name displayed as text (HTML-encoded); script never runs",
+            "actual": "People page contains encoded text: yes; raw <script> tag: absent",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-15",
+            "test": "Admin creates Rider account",
+            "input": "Admin → People → Create Rider with a valid name, email and 10+ character password",
+            "expected": "Rider account saved with role rider",
+            "actual": "HTTP 303 → users; message: \"Rider account created. Share access details privately and ask the Rider to change the password.\"; stored role: rider",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-16",
+            "test": "Seller tries to create a Rider",
+            "input": "Signed in as Seller, POST the create_rider form",
+            "expected": "HTTP 403; no account",
+            "actual": "HTTP 403 page \"You do not have access to this action.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-17",
+            "test": "Repeated wrong passwords",
+            "input": "Six wrong passwords in a row for the same account within 15 minutes",
+            "expected": "Attempts 1–5 rejected normally; attempt 6 blocked with HTTP 429",
+            "actual": "Responses: 303, 303, 303, 303, 303, 429",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-18",
+            "test": "Correct password during lockout",
+            "input": "Immediately after the lockout, sign in with the CORRECT password",
+            "expected": "Still blocked (HTTP 429) until the 15-minute window ends",
+            "actual": "HTTP 429 page \"Too many requests. Please wait a few minutes before trying again.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-19",
+            "test": "Failed logins and lockouts logged without passwords",
+            "input": "After the tests above, read audit_logs and storage/logs/php.log",
+            "expected": "Failed logins and the lockout recorded (P5); no submitted password appears anywhere",
+            "actual": "9 failed-login rows, 1 lockout row(s); audit_logs has no password column; wrong passwords found in php.log: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-01",
+            "test": "Negative weight",
+            "input": "Register parcel with weight: -1; other fields valid",
+            "expected": "Rejected by server-side validation; no parcel saved",
+            "actual": "HTTP 303 → new_parcel; message: \"Weight must be greater than 0 and at most 1,000 kg, with up to two decimal places.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-02",
+            "test": "Zero weight",
+            "input": "Register parcel with weight: 0; other fields valid",
+            "expected": "Rejected by server-side validation; no parcel saved",
+            "actual": "HTTP 303 → new_parcel; message: \"Weight must be greater than 0 and at most 1,000 kg, with up to two decimal places.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-03",
+            "test": "Weight above limit",
+            "input": "Register parcel with weight: 5000 (limit 1,000 kg); other fields valid",
+            "expected": "Rejected by server-side validation; no parcel saved",
+            "actual": "HTTP 303 → new_parcel; message: \"Weight must be greater than 0 and at most 1,000 kg, with up to two decimal places.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-04",
+            "test": "Invalid phone (letters)",
+            "input": "Register parcel with phone: not-a-phone; other fields valid",
+            "expected": "Rejected by server-side validation; no parcel saved",
+            "actual": "HTTP 303 → new_parcel; message: \"Enter a phone number containing 7 to 15 digits.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-05",
+            "test": "Phone too short",
+            "input": "Register parcel with phone: 12345 (5 digits); other fields valid",
+            "expected": "Rejected by server-side validation; no parcel saved",
+            "actual": "HTTP 303 → new_parcel; message: \"Enter a phone number containing 7 to 15 digits.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-06",
+            "test": "Address too long",
+            "input": "Register parcel with address: 501 characters (limit 500); other fields valid",
+            "expected": "Rejected by server-side validation; no parcel saved",
+            "actual": "HTTP 303 → new_parcel; message: \"Recipient address must contain 8 to 500 characters.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-07",
+            "test": "Admin or Rider tries to register a parcel",
+            "input": "POST create_parcel while signed in as Admin, then as Rider",
+            "expected": "HTTP 403 for both (only Sellers register parcels)",
+            "actual": "Admin: HTTP 403, Rider: HTTP 403",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-03",
+            "test": "Forged CSRF token",
+            "input": "POST create_parcel as Seller with csrf=000…0 (64 zeros)",
+            "expected": "HTTP 403; no parcel saved",
+            "actual": "HTTP 403 page \"Your form expired. Reload the page and try again.\"; parcels saved: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-08",
+            "test": "Register a valid parcel",
+            "input": "Name, phone +60 12-345 6789, address, weight 2.35 (fictional data)",
+            "expected": "Parcel saved as Registered with a tracking number and first history entry",
+            "actual": "HTTP 303 → parcel; message: \"Parcel registered. Your tracking number is PT-36CDE661F7A68500F4FB3F43.\"; status Registered, tracking PT-36CDE661F7A68500F4FB3F43",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-09",
+            "test": "Tracking numbers are random",
+            "input": "Register two parcels one after the other and compare tracking numbers",
+            "expected": "Format PT- + 24 hex characters (96 random bits); consecutive parcels not sequential",
+            "actual": "PT-36CDE661F7A68500F4FB3F43 then PT-B233D568173D89F275D91C8D",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-10",
+            "test": "XSS in recipient address",
+            "input": "Address: FICTIONAL ADDRESS <script>alert(2)</script>; open parcel details",
+            "expected": "Shown as text (HTML-encoded); script never runs",
+            "actual": "Encoded: yes; raw <script> tag: absent",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-11",
+            "test": "XSS in recipient name on Admin parcel list",
+            "input": "Recipient name: Fixture Recipient <img src=x onerror=alert(3)>; Admin opens Parcels",
+            "expected": "Encoded in the list, so an Admin session cannot be stolen",
+            "actual": "Encoded: yes; raw <img onerror> tag: absent",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-12",
+            "test": "Change parcel ID in the URL",
+            "input": "Seller B opens ?route=parcel&id=8 (a parcel belonging to Seller A)",
+            "expected": "HTTP 404; no recipient details shown",
+            "actual": "HTTP 404 page \"The requested parcel was not found.\"; recipient name in page: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-13",
+            "test": "Public user opens parcel details",
+            "input": "Not signed in, open ?route=parcel&id=8",
+            "expected": "Redirected to login; no details",
+            "actual": "HTTP 303 → login",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-14",
+            "test": "SQL injection in parcel search",
+            "input": "Seller B searches: ' OR 1=1 -- ",
+            "expected": "Treated as text: no error, no other Seller's parcels",
+            "actual": "HTTP 200; Seller A tracking number in results: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-15",
+            "test": "UNION injection in parcel search",
+            "input": "Seller B searches: %' UNION SELECT email,password_hash FROM users -- ",
+            "expected": "No SQL error and no emails or password hashes leaked",
+            "actual": "HTTP 200; \"$2y$\" in page: no; Admin email in page: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-16",
+            "test": "Seller sees own parcels only",
+            "input": "Seller A opens Parcels",
+            "expected": "List count equals Seller A's parcels in the database",
+            "actual": "Listed: 2; in database for Seller A: 2",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-17",
+            "test": "Public tracking hides personal data",
+            "input": "Signed out, track PT-36CDE661F7A68500F4FB3F43",
+            "expected": "Status, date and time only; no name, phone, address, Seller or photo (P3)",
+            "actual": "HTTP 200; status shown: Registered; personal fields found: none",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-18",
+            "test": "Sequential tracking number guess",
+            "input": "Track PT-000001",
+            "expected": "\"No updates found\"; nothing disclosed",
+            "actual": "HTTP 200; \"No updates found\" shown",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-19",
+            "test": "Random tracking number guess",
+            "input": "Track a made-up number in the correct format: PT-65B5CE41E6057670E155071F",
+            "expected": "\"No updates found\"",
+            "actual": "HTTP 200; \"No updates found\" shown",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-01",
+            "test": "Seller tries to assign a Rider",
+            "input": "Signed in as Seller, POST assign with parcel 8 and a Rider ID",
+            "expected": "HTTP 403; parcel unchanged",
+            "actual": "HTTP 403 page \"You do not have access to this action.\"; status Registered",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-02",
+            "test": "Admin assigns a parcel",
+            "input": "Admin opens parcel 8, picks Rider A, Assign",
+            "expected": "Status Assigned; Rider A saved; history entry by Admin",
+            "actual": "HTTP 303 → parcel; message: \"Rider assigned and status history updated.\"; status Assigned; assigned to Rider A: yes",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-03",
+            "test": "Rider sees assigned parcels only",
+            "input": "Rider A and Rider B each open My deliveries",
+            "expected": "Parcel listed for Rider A only",
+            "actual": "Rider A list contains it: yes; Rider B: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-04",
+            "test": "Update a parcel not assigned to the Rider",
+            "input": "Rider B opens and POSTs a status update for Rider A's parcel 8",
+            "expected": "HTTP 404 for both; status unchanged",
+            "actual": "View: HTTP 404, update: HTTP 404; status Assigned",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-05",
+            "test": "Invalid status value",
+            "input": "Rider A edits the form and submits status=Invented",
+            "expected": "Rejected; status unchanged",
+            "actual": "HTTP 303 → parcel; message: \"Choose a valid delivery status.\"; status Assigned",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-06",
+            "test": "Skip the delivery sequence",
+            "input": "Rider A submits Delivered while the parcel is still Assigned",
+            "expected": "Rejected; must go Out for Delivery first",
+            "actual": "HTTP 303 → parcel; message: \"This status change is not allowed. Refresh the parcel and follow the delivery sequence.\"; status Assigned",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-07",
+            "test": "Rider marks Out for Delivery",
+            "input": "Rider A selects Out for Delivery on the assigned parcel",
+            "expected": "Status Out for Delivery; history entry by Rider A",
+            "actual": "HTTP 303 → parcel; message: \"Delivery status saved. The change is now visible on public tracking.\"; status Out for Delivery",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-08",
+            "test": "Delivered without a photo",
+            "input": "Rider A submits Delivered with no file",
+            "expected": "Rejected; a proof photo is required",
+            "actual": "HTTP 303 → parcel; message: \"Upload one JPG or PNG proof photo.\"; status Out for Delivery",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-09",
+            "test": "Upload a PHP script",
+            "input": "Rider A marks Delivered and attaches shell.php (contains <?php echo \"unsafe\";)",
+            "expected": "Rejected; status stays Out for Delivery; no file stored",
+            "actual": "HTTP 303 → parcel; message: \"Only JPG and PNG image files are accepted.\"; status Out for Delivery; new files stored: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-10",
+            "test": "Upload a double-extension file",
+            "input": "Rider A marks Delivered and attaches shell.php.jpg (real JPG bytes, hidden .php in the name)",
+            "expected": "Rejected; status stays Out for Delivery; no file stored",
+            "actual": "HTTP 303 → parcel; message: \"Only JPG and PNG image files are accepted.\"; status Out for Delivery; new files stored: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-11",
+            "test": "Upload script renamed as image",
+            "input": "Rider A marks Delivered and attaches proof.png whose bytes are PHP code (browser says image/png)",
+            "expected": "Rejected; status stays Out for Delivery; no file stored",
+            "actual": "HTTP 303 → parcel; message: \"The file must contain a valid JPG or PNG image, up to 16 megapixels.\"; status Out for Delivery; new files stored: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-12",
+            "test": "Upload with mismatched extension",
+            "input": "Rider A marks Delivered and attaches proof.jpg whose bytes are a PNG image",
+            "expected": "Rejected; status stays Out for Delivery; no file stored",
+            "actual": "HTTP 303 → parcel; message: \"The file must contain a valid JPG or PNG image, up to 16 megapixels.\"; status Out for Delivery; new files stored: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-13",
+            "test": "Upload oversized file",
+            "input": "Rider A marks Delivered and attaches large.png, 5 MB + 1 byte",
+            "expected": "Rejected; status stays Out for Delivery; no file stored",
+            "actual": "HTTP 303 → parcel; message: \"Choose one valid JPG or PNG photo no larger than 5 MB.\"; status Out for Delivery; new files stored: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-14",
+            "test": "Upload image above 16 megapixels",
+            "input": "Rider A marks Delivered and attaches big.png, 4200 × 4000 pixels (16.8 MP, small file size)",
+            "expected": "Rejected; status stays Out for Delivery; no file stored",
+            "actual": "HTTP 303 → parcel; message: \"The file must contain a valid JPG or PNG image, up to 16 megapixels.\"; status Out for Delivery; new files stored: 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-15",
+            "test": "Valid JPG proof photo",
+            "input": "Rider A marks Delivered with IMG_2026.jpg (2400 × 1600 JPG containing EXIF/GPS data)",
+            "expected": "Delivered; file renamed to a random name, stored in storage/proofs, re-encoded (EXIF/GPS removed) and scaled to max 1600 px",
+            "actual": "HTTP 303 → parcel; message: \"Delivery status saved. The change is now visible on public tracking.\"; status Delivered; stored as c8aa3fef….jpg; 1600 × 1067 px; EXIF left: no; identical to upload: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-16",
+            "test": "Open stored photo by direct URL",
+            "input": "Browse to /storage/proofs/<stored file name>",
+            "expected": "Blocked (HTTP 403/404); photo only available through the access-checked page",
+            "actual": "HTTP 403; image returned: no",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-17",
+            "test": "Proof photo access control",
+            "input": "Open ?route=photo&id=18 as the parcel's Seller, another Seller, another Rider and signed out",
+            "expected": "Owner sees the image; others get 404; signed-out user is sent to login",
+            "actual": "Owner: HTTP 200 (image/jpeg); Seller B: 404; Rider B: 404; signed out: 303 → login",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-18",
+            "test": "Status changes logged with user and time",
+            "input": "Read the parcel's history and audit log after delivery",
+            "expected": "Every change has the status, who made it and when (P5)",
+            "actual": "Registered by sellerA at 14:42 UTC; Assigned by admin at 14:42 UTC; Out for Delivery by riderA at 14:42 UTC; Delivered by riderA at 14:42 UTC; status_changed audit rows: 2",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-19",
+            "test": "Change a Delivered parcel",
+            "input": "Admin tries to reassign, and Rider A tries to mark Failed, after Delivered",
+            "expected": "Both rejected; parcel stays Delivered",
+            "actual": "Reassign: HTTP 303 → parcel; message: \"Only Registered, Assigned or Failed parcels, or parcels held by a disabled Rider, can be assigned.\" | Rider update: HTTP 303 → parcel; message: \"This status change is not allowed. Refresh the parcel and follow the delivery sequence.\"; status Delivered",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-20",
+            "test": "Open the dashboard without Admin login",
+            "input": "Open ?route=dashboard signed out, as Rider and as Seller",
+            "expected": "Signed out → login; Rider and Seller → HTTP 403",
+            "actual": "Signed out: HTTP 303 → login; Rider: 403; Seller: 403",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-21",
+            "test": "Admin dashboard counts by status",
+            "input": "Admin opens the dashboard; compare cards with the database",
+            "expected": "One card per status, each equal to the database count",
+            "actual": "HTTP 200; Registered 4, Assigned 2, Out for Delivery 2, Delivered 1, Failed 0",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-22",
+            "test": "Failed delivery with PNG, then reassign",
+            "input": "Rider A marks Failed with doorstep.png; Admin assigns the parcel again",
+            "expected": "Failed saved with re-encoded PNG; Admin can start a new attempt (Assigned)",
+            "actual": "After Failed: status Failed, photo 12a4c7ef….png; after reassign: HTTP 303 → parcel; message: \"Rider assigned and status history updated.\", status Assigned",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-20",
+            "test": "Disable a Rider who leaves",
+            "input": "Admin → People → Disable on Rider C while Rider C is signed in and holds a parcel",
+            "expected": "Account disabled; Rider C's open session is refused at once; Admin told which parcels need a new Rider (P1)",
+            "actual": "Message: \"Account disabled. Existing sessions can no longer access the application. 1 open parcel needs a new Rider.\"; Rider C next request: HTTP 303 → login",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-21",
+            "test": "Disabled account signs in",
+            "input": "Rider C signs in with the correct password after being disabled",
+            "expected": "Rejected with the generic message",
+            "actual": "HTTP 303 → login; message: \"The email or password is incorrect, or the account is unavailable.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M3",
+            "id": "TC-M3-23",
+            "test": "Reassign parcel from a disabled Rider",
+            "input": "Parcel is Out for Delivery with Rider C (now disabled); Admin assigns it to Rider B",
+            "expected": "Allowed only because Rider C is disabled; parcel back to Assigned with Rider B",
+            "actual": "HTTP 303 → parcel; message: \"Rider assigned and status history updated.\"; status Assigned; now with Rider B: yes",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-22",
+            "test": "Change password with wrong current password",
+            "input": "Account settings: current password \"not-my-password\"",
+            "expected": "Rejected; password unchanged",
+            "actual": "HTTP 303 → account; message: \"Your current password is incorrect.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-23",
+            "test": "Change password",
+            "input": "Account settings: correct current password and a new 19-character password (typed twice)",
+            "expected": "New bcrypt hash saved; other signed-in sessions of that account logged out",
+            "actual": "HTTP 303 → account; message: \"Password updated. Other signed-in sessions have been invalidated.\"; new password verifies: yes; second browser session: HTTP 303 → login",
+            "result": "PASS"
+        },
+        {
+            "module": "M1",
+            "id": "TC-M1-24",
+            "test": "Logout destroys the session",
+            "input": "Seller B: try GET ?route=logout, then press Sign out (POST); reopen Parcels; replay the old session cookie",
+            "expected": "GET logout not accepted (404); after sign out the old cookie no longer works",
+            "actual": "GET logout: HTTP 404; after sign out: HTTP 303 → login; old cookie replayed: HTTP 303 → login",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-04",
+            "test": "Private files by direct URL",
+            "input": "Browse to /config/local.php, /storage/logs/php.log, /app/bootstrap.php, /.htaccess, /storage/sessions/",
+            "expected": "All blocked with 403/404; no secrets, logs or source shown (P4)",
+            "actual": "/config/local.php 403; /storage/logs/php.log 403; /app/bootstrap.php 403; /.htaccess 403; /storage/sessions/ 403",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-05",
+            "test": "Path traversal in route",
+            "input": "?route=../../config/local",
+            "expected": "HTTP 404 generic page; no file included",
+            "actual": "HTTP 404 page \"This page was not found.\"",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-06",
+            "test": "Generic error messages",
+            "input": "Open ?route=parcel&id=1' OR '1'='1 as Admin",
+            "expected": "Generic \"not found\" page; no SQL error, stack trace or file path (P4)",
+            "actual": "HTTP 404 page \"The requested record was not found.\"; technical details found: none",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-07",
+            "test": "12-month data retention",
+            "input": "Back-date one delivered parcel to 13 months ago; Admin presses \"Run retention check now\"",
+            "expected": "Old parcel anonymised and its photos deleted; parcel delivered today untouched (P3)",
+            "actual": "HTTP 303 → dashboard; message: \"Retention check complete. 1 parcel was anonymised and proof photos deleted.\"; old parcel name \"Anonymised\", phone \"\", photos left 0 of 2; today's parcel name kept: yes",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-08",
+            "test": "Activity log content",
+            "input": "Admin opens Activity log; inspect audit_logs columns",
+            "expected": "Logins, failed logins, lockouts and status changes listed; no password or address fields (P5)",
+            "actual": "HTTP 200; columns: id, actor_user_id, parcel_id, event_type, outcome, occurred_at; page shows Login, Throttled Login Account, Status Changed: yes",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-09",
+            "test": "Admin system check page",
+            "input": "Admin opens System check (Seller blocked: see M1)",
+            "expected": "Page lists PHP, extensions, storage and HTTPS checks; no secrets shown",
+            "actual": "HTTP 200; 13 checks shown; database password in page: no",
+            "result": "PASS"
+        },
+        {
+            "module": "Shared",
+            "id": "TC-SH-10",
+            "test": "Many correct logins from one IP",
+            "input": "35 successful sign-ins in a row from the same computer (e.g. three members demoing)",
+            "expected": "All succeed; only failed attempts count toward the IP limit",
+            "actual": "35 of 35 succeeded",
+            "result": "PASS"
+        },
+        {
+            "module": "M2",
+            "id": "TC-M2-20",
+            "test": "Many rapid tracking lookups",
+            "input": "32 tracking lookups from one IP within a few seconds",
+            "expected": "Blocked with HTTP 429 once 30 lookups in 5 minutes is exceeded",
+            "actual": "First 429 at lookup 28 (counting earlier lookups in this run); last response 429",
+            "result": "PASS"
+        }
+    ]
+}

@@ -1,0 +1,11 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Stops the root rewrite rules from being applied again inside public/.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>

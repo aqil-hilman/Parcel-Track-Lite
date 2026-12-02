@@ -1,0 +1,44 @@
+erDiagram
+    USERS ||--o{ PARCELS : "seller registers"
+    USERS o|--o{ PARCELS : "rider assigned"
+    PARCELS ||--|{ STATUS_HISTORY : records
+    USERS ||--o{ STATUS_HISTORY : changes
+    USERS o|--o{ AUDIT_LOGS : actor
+    PARCELS o|--o{ AUDIT_LOGS : relates
+    USERS {
+        bigint id PK
+        varchar email UK
+        varchar password_hash
+        enum role
+        boolean is_active
+        int session_version
+    }
+    PARCELS {
+        bigint id PK
+        char tracking_number UK
+        bigint seller_id FK
+        bigint assigned_rider_id FK
+        varchar recipient_name
+        varchar recipient_phone
+        varchar recipient_address
+        decimal weight
+        enum current_status
+        datetime delivered_at
+        datetime anonymised_at
+    }
+    STATUS_HISTORY {
+        bigint id PK
+        bigint parcel_id FK
+        bigint changed_by FK
+        enum status
+        datetime changed_at
+        varchar proof_photo_key
+    }
+    AUDIT_LOGS {
+        bigint id PK
+        bigint actor_user_id FK
+        bigint parcel_id FK
+        varchar event_type
+        varchar outcome
+        datetime occurred_at
+    }

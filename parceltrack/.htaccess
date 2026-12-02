@@ -1,0 +1,26 @@
+# ParcelTrack Lite - root rules for shared hosting (InfinityFree htdocs) and Laragon.
+# Shared hosting cannot point the website at public/, so every request is routed
+# into public/ here. app/, config/, storage/, database/, scripts/, tests/ and docs/
+# can therefore never be requested directly. Each of those folders also has its
+# own "deny all" .htaccess as a second layer.
+
+Options -Indexes
+DirectoryIndex index.php
+
+# Never serve hidden files, SQL dumps, notes, logs or config-like files.
+<FilesMatch "(?i)(^\.|\.(sql|md|log|ini|json|lock|txt|mmd|ps1|bak|dist|example|code-workspace)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Send everything that is not already inside public/ to public/.
+    RewriteRule ^$ public/ [L]
+    RewriteRule ^((?!public/).*)$ public/$1 [L]
+</IfModule>

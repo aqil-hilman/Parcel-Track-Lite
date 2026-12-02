@@ -1,0 +1,1 @@
+<section class="error-page panel"><p class="eyebrow">LET’S GET YOU BACK ON TRACK</p><h1><?= e($title) ?></h1><p><?= e($message) ?></p><?php if ($reference): ?><p class="form-note">Support reference: <?= e($reference) ?></p><?php endif ?><a class="button" href="<?= e(url($viewer ? 'home' : 'welcome')) ?>">Return to workspace →</a></section>

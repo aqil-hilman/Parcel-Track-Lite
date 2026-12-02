@@ -1,0 +1,12 @@
+/config/local.php
+/deploy/
+/storage/logs/*
+/storage/proofs/*
+/storage/sessions/*
+/storage/state/*
+/storage/testing/*
+!/storage/**/.gitkeep
+*.zip
+*.sql.backup
+.env
+.DS_Store

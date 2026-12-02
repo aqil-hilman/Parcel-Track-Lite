@@ -1,0 +1,9 @@
+{
+  "folders": [{"path": "."}],
+  "settings": {
+    "php.validate.executablePath": "C:/laragon/bin/php/php-8.1.10-Win32-vs16-x64/php.exe",
+    "files.exclude": {"storage/sessions": true},
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  }
+}
